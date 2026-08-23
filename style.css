@@ -1,0 +1,23 @@
+body{
+
+	margin:0;
+
+	display:flex;
+
+	justify-content:center;
+
+	align-items:center;
+
+	height:100vh;
+
+	background:#ffffff;
+
+}
+
+#viewer{
+
+	width:600px;
+
+	height:600px;
+
+}
