@@ -1,118 +1,103 @@
-(() => {
-    'use strict';
+document.addEventListener("DOMContentLoaded", () => {
+    "use strict";
 
-    const config = {
+    const CONFIG = {
         totalFrames: 11,
-        imagePath: 'banner/lego_',
-        imageExtension: '.jpg',
-        firstFrame: 1,
+        imagePath: "banner/lego_",
+        imageExtension: ".jpg",
         framePadding: 3,
-        sensitivity: 8
+        pixelsPerFrame: 12
     };
 
-    const container = document.getElementById('spin-container');
-    const image = document.getElementById('myImg');
-    const preloadContainer = document.getElementById('preload-imgs');
+    const container = document.getElementById("spin-container");
+    const image = document.getElementById("myImg");
 
-    if (!container || !image || !preloadContainer) {
+    if (!container || !image) {
         console.error(
-            'Spin 360: elementos necessários não encontrados.'
+            "Spin 360: #spin-container ou #myImg não encontrado."
         );
         return;
     }
 
-    let currentFrame = config.firstFrame;
+    let currentFrame = 1;
     let lastX = 0;
-    let isDragging = false;
     let accumulatedDistance = 0;
+    let isDragging = false;
+    let activePointerId = null;
 
-    function padNumber(number) {
-        return String(number).padStart(
-            config.framePadding,
-            '0'
+    const preloadedImages = [];
+
+    function getFrameUrl(frame) {
+        const paddedFrame = String(frame).padStart(
+            CONFIG.framePadding,
+            "0"
         );
-    }
 
-    function getFrameURL(frame) {
         return (
-            config.imagePath +
-            padNumber(frame) +
-            config.imageExtension
+            CONFIG.imagePath +
+            paddedFrame +
+            CONFIG.imageExtension
         );
-    }
-
-    function normalizeFrame(frame) {
-        const first = config.firstFrame;
-        const last = config.totalFrames;
-
-        if (frame > last) {
-            return first;
-        }
-
-        if (frame < first) {
-            return last;
-        }
-
-        return frame;
-    }
-
-    function showFrame(frame) {
-        currentFrame = normalizeFrame(frame);
-
-        image.src = getFrameURL(currentFrame);
     }
 
     function preloadImages() {
         for (
-            let frame = config.firstFrame;
-            frame <= config.totalFrames;
+            let frame = 1;
+            frame <= CONFIG.totalFrames;
             frame++
         ) {
             const preloadImage = new Image();
 
-            preloadImage.src = getFrameURL(frame);
+            preloadImage.src = getFrameUrl(frame);
 
-            preloadContainer.appendChild(
-                preloadImage
-            );
+            preloadedImages.push(preloadImage);
         }
     }
 
-    function moveFrames(direction, amount) {
-        for (let i = 0; i < amount; i++) {
-            currentFrame += direction;
-            currentFrame = normalizeFrame(
-                currentFrame
-            );
+    function showFrame(frame) {
+        if (frame > CONFIG.totalFrames) {
+            frame = 1;
         }
 
-        image.src = getFrameURL(currentFrame);
+        if (frame < 1) {
+            frame = CONFIG.totalFrames;
+        }
+
+        currentFrame = frame;
+        image.src = getFrameUrl(currentFrame);
+    }
+
+    function changeFrame(direction) {
+        if (direction > 0) {
+            showFrame(currentFrame + 1);
+        } else if (direction < 0) {
+            showFrame(currentFrame - 1);
+        }
     }
 
     function handlePointerDown(event) {
-        if (event.pointerType === 'mouse' && event.button !== 0) {
+        if (activePointerId !== null) {
             return;
         }
 
+        activePointerId = event.pointerId;
         isDragging = true;
 
         lastX = event.clientX;
         accumulatedDistance = 0;
 
-        container.classList.add('is-dragging');
+        container.classList.add("is-dragging");
 
-        if (container.setPointerCapture) {
-            try {
-                container.setPointerCapture(
-                    event.pointerId
-                );
-            } catch (error) {
-                console.warn(
-                    'Spin 360: não foi possível capturar o ponteiro.',
-                    error
-                );
-            }
+        try {
+            container.setPointerCapture(event.pointerId);
+        } catch (error) {
+            console.warn(
+                "Spin 360: não foi possível capturar o ponteiro.",
+                error
+            );
         }
+
+        event.preventDefault();
     }
 
     function handlePointerMove(event) {
@@ -120,68 +105,58 @@
             return;
         }
 
+        if (event.pointerId !== activePointerId) {
+            return;
+        }
+
         const currentX = event.clientX;
-        const distance = currentX - lastX;
+        const deltaX = currentX - lastX;
 
         lastX = currentX;
-        accumulatedDistance += distance;
+        accumulatedDistance += deltaX;
 
-        const distanceToMove =
-            Math.abs(accumulatedDistance);
-
-        if (
-            distanceToMove <
-            config.sensitivity
+        while (
+            Math.abs(accumulatedDistance) >=
+            CONFIG.pixelsPerFrame
         ) {
-            return;
+            if (accumulatedDistance < 0) {
+                changeFrame(1);
+
+                accumulatedDistance +=
+                    CONFIG.pixelsPerFrame;
+            } else {
+                changeFrame(-1);
+
+                accumulatedDistance -=
+                    CONFIG.pixelsPerFrame;
+            }
         }
 
-        const framesToMove = Math.floor(
-            distanceToMove /
-            config.sensitivity
-        );
-
-        if (framesToMove <= 0) {
-            return;
-        }
-
-        const direction =
-            accumulatedDistance < 0
-                ? 1
-                : -1;
-
-        moveFrames(
-            direction,
-            framesToMove
-        );
-
-        accumulatedDistance =
-            accumulatedDistance -
-            (
-                Math.sign(accumulatedDistance) *
-                framesToMove *
-                config.sensitivity
-            );
+        event.preventDefault();
     }
 
-    function stopDragging(event) {
+    function endDrag(event) {
         if (!isDragging) {
             return;
         }
 
-        isDragging = false;
+        if (
+            event &&
+            activePointerId !== null &&
+            event.pointerId !== activePointerId
+        ) {
+            return;
+        }
 
-        container.classList.remove(
-            'is-dragging'
-        );
+        isDragging = false;
+        activePointerId = null;
+        accumulatedDistance = 0;
+
+        container.classList.remove("is-dragging");
 
         if (
             event &&
-            container.releasePointerCapture &&
-            container.hasPointerCapture &&
-            container.hasPointerCapture(
-                event.pointerId
-            )
+            typeof container.releasePointerCapture === "function"
         ) {
             try {
                 container.releasePointerCapture(
@@ -189,52 +164,45 @@
                 );
             } catch (error) {
                 console.warn(
-                    'Spin 360: não foi possível liberar o ponteiro.',
+                    "Spin 360: não foi possível liberar o ponteiro.",
                     error
                 );
             }
         }
-
-        accumulatedDistance = 0;
     }
-
-    function preventImageDrag(event) {
-        event.preventDefault();
-    }
-
-    image.addEventListener(
-        'dragstart',
-        preventImageDrag
-    );
 
     container.addEventListener(
-        'pointerdown',
+        "pointerdown",
         handlePointerDown
     );
 
     container.addEventListener(
-        'pointermove',
+        "pointermove",
         handlePointerMove
     );
 
     container.addEventListener(
-        'pointerup',
-        stopDragging
+        "pointerup",
+        endDrag
     );
 
     container.addEventListener(
-        'pointercancel',
-        stopDragging
+        "pointercancel",
+        endDrag
     );
 
     container.addEventListener(
-        'lostpointercapture',
-        stopDragging
+        "lostpointercapture",
+        endDrag
     );
 
+    image.addEventListener(
+        "dragstart",
+        event => {
+            event.preventDefault();
+        }
+    );
+
+    showFrame(1);
     preloadImages();
-
-    showFrame(
-        config.firstFrame
-    );
-})();
+});
