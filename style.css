@@ -77,17 +77,11 @@ main {
 }
 
 #preload-imgs {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
+    display: none !important;
 }
 
 #preload-imgs img {
-    width: 1px;
-    height: 1px;
+    display: none !important;
 }
 
 footer {
@@ -101,7 +95,6 @@ footer p {
 }
 
 @media (max-width: 600px) {
-
     header {
         padding: 18px 16px 12px;
     }
