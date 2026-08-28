@@ -2,8 +2,8 @@ document.addEventListener("DOMContentLoaded", () => {
     "use strict";
 
     const CONFIG = {
-        totalFrames: 11,
-        imagePath: "banner/lego_",
+        totalFrames: 16,
+        imagePath: "banner/novitah_",
         imageExtension: ".jpg",
         framePadding: 3,
         pixelsPerFrame: 12
